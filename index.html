@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moving Company Bookings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;800&family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: promoter's booking desk at 3am. Direct, minimal.
+   IDEA: Atilla's Index gig-poster board on the Verdant Handbook's black control-room grid.
+   PICTURE: the stacked, colour-banded section cards themselves, with a hot-pink "up next" strip on top.
+   COLOUR and TYPE: black + dot grid, off-white ink, hot pink #ff5ce1, one colour band per section; Big Shoulders Display caps, Inter body, Geist Mono labels.
+   LAYOUT: giant title over a 4px rule, pink strip, sticky mono toolbar, full-width cards that collapse to one line. */
+:root{
+  --bg:#060706;--dot:rgba(242,242,238,.07);--card:#0f100f;--card-2:#171817;
+  --ink:#f2f2ee;--ink-2:rgba(242,242,238,.62);--ink-3:rgba(242,242,238,.4);
+  --line:rgba(242,242,238,.13);--line-2:rgba(242,242,238,.3);
+  --hot:#ff5ce1;--hot-ink:#000;--ok:#45d07a;--wait:#f3b13d;--red:#ff5ce1;
+  --b-concepts:#e09a3c;--b-core:#e0708f;--b-boundaries:#a876ff;--b-recs:#ff5ce1;--b-venues:#5fb07a;--b-summer:#4f86ff;--b-dates:#f2f2ee;
+  --display:"Big Shoulders Display","Arial Narrow",sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme=light]{
+  --bg:#e4e4e2;--dot:rgba(0,0,0,.06);--card:#fff;--card-2:#f1f1ef;
+  --ink:#000;--ink-2:#4f4f4c;--ink-3:#7a7a76;--line:rgba(0,0,0,.14);--line-2:#000;
+  --b-dates:#000;--b-venues:#2f7a47;--b-summer:#345fa6;--b-core:#b2365a;--b-concepts:#b8690b;--b-boundaries:#6b3fc4;
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.3px);background-size:28px 28px;color:var(--ink);font:15px/1.5 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+/* masthead */
+header{padding:22px 0 14px;border-bottom:4px solid var(--ink);display:grid;gap:12px}
+.mtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.brand{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);padding:5px 10px;font:500 11px/16px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.brand i{width:8px;height:8px;border-radius:50%;background:var(--hot);box-shadow:0 0 0 3px color-mix(in srgb,var(--hot) 35%,transparent)}
+h1{margin:0;font:800 clamp(44px,8.5vw,112px)/.86 var(--display);text-transform:uppercase;letter-spacing:-.005em;text-wrap:balance}
+h1 em{font-style:normal;color:var(--hot)}
+.sub{color:var(--ink-2);margin:0;max-width:70ch;font-size:15px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+.me{display:flex;gap:8px;align-items:center;border:1px solid var(--line-2);padding:4px 4px 4px 12px;font:500 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.me b{font-weight:500;color:var(--hot)}
+/* buttons + toolbar */
+.btn{min-height:38px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-2);background:transparent;color:var(--ink);padding:0 14px;font:500 11.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;border-radius:2px;transition:transform .3s cubic-bezier(.34,1.56,.64,1),background .2s,color .2s,border-color .2s}
+.btn:hover{border-color:var(--ink);transform:translateY(-1px)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.sm{min-height:32px;padding:0 10px;font-size:11px}
+.btn.red{color:var(--hot);border-color:color-mix(in srgb,var(--hot) 55%,transparent)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:10px 0}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar input[type=search],.bar select{min-height:38px;border:1px solid var(--line-2);border-radius:2px;background:transparent;padding:0 10px;font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.bar input[type=search]{flex:1 1 220px;font:15px var(--body);text-transform:none;letter-spacing:0}
+.bar select option{background:var(--card);color:var(--ink)}
+.tog{display:flex;align-items:center;gap:6px;font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);min-height:38px}
+.tog input{accent-color:var(--hot)}
+.note-banner{margin:14px 0 0;padding:10px 14px;border:1px dashed var(--line-2);font:500 12px/1.4 var(--mono);color:var(--ink-2)}
+.note-banner:empty{display:none}
+/* section cards */
+#board{display:grid;gap:16px;margin-top:18px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;--band:var(--b-core)}
+section[data-sec=concepts]{--band:var(--b-concepts)}section[data-sec=agencies]{--band:#ff9f43}section[data-sec=locals]{--band:#ff7aa8}section[data-sec=boundaries]{--band:var(--b-boundaries)}section[data-sec=recs]{--band:var(--b-recs)}section[data-sec=venues]{--band:var(--b-venues)}section[data-sec=summer]{--band:var(--b-summer)}section[data-sec=winter]{--band:#9fd3ff}section[data-sec=spring]{--band:#b6e36b}section[data-sec=fall]{--band:#e0703c}section[data-sec=dates]{--band:var(--b-dates)}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;border-top:6px solid var(--band);border-bottom:1px solid var(--line)}
+section.shut .sh{border-bottom-color:transparent}
+.shbtn{all:unset;cursor:pointer;display:flex;gap:14px;align-items:center;min-height:44px;flex:1}
+.shbtn:focus-visible{outline:2px solid var(--hot);outline-offset:4px}
+.sh h2{margin:0;font:800 clamp(28px,3.6vw,44px)/.9 var(--display);text-transform:uppercase;letter-spacing:.005em}
+.sh p{margin:4px 0 0;color:var(--ink-2);font-size:13.5px}
+.cnt{display:inline-block;vertical-align:.45em;margin-left:6px;font:500 11px/1 var(--mono);padding:3px 6px;border:1px solid var(--band);color:var(--band);letter-spacing:.04em}
+.chev{width:10px;height:10px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:rotate(45deg);margin:0 6px 4px;transition:transform .2s;flex:none}
+.shbtn .chev{border-color:var(--band);width:12px;height:12px}
+section.shut .shbtn .chev{transform:rotate(-45deg);margin-bottom:0}
+section.shut .list,section.shut .addf{display:none}
+.list{list-style:none;margin:0;padding:0}
+.addf{display:flex;gap:8px;padding:12px 18px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.addf input{flex:1 1 220px;min-height:40px;border:1px solid var(--line-2);border-radius:2px;background:transparent;padding:0 12px;font-size:16px}
+.empty{color:var(--ink-3);padding:14px 18px;font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em}
+/* rows */
+.item{border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item.drag-over{box-shadow:inset 0 3px 0 var(--hot)}
+.item.dragging{opacity:.4}
+.item.is-hidden{opacity:.5}
+summary{list-style:none;display:grid;grid-template-columns:18px 34px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 18px 8px 10px;cursor:pointer;min-height:50px;transition:background .15s}
+summary:hover{background:var(--card-2)}
+summary::-webkit-details-marker{display:none}
+details[open]>summary{background:var(--card-2)}
+.grip{color:var(--ink-3);cursor:grab;display:flex;justify-content:center}
+.rank{font:500 12px/1 var(--mono);color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
+.nm{font:800 clamp(20px,2.2vw,26px)/1.05 var(--display);text-transform:uppercase;letter-spacing:.01em}
+.meta{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.mini{font:500 11px/1 var(--mono);color:var(--ink-3);white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+details[open]>summary .chev{transform:rotate(225deg);margin-bottom:-4px}
+.chip{font:500 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:4px 7px;border:1px solid var(--line-2);white-space:nowrap}
+.st-Shortlist{border-color:var(--ink)}
+.st-Contacted{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.st-Waiting{color:var(--wait);border-color:currentColor}
+.st-Confirmed{background:var(--ok);color:#000;border-color:var(--ok)}
+.st-Passed{text-decoration:line-through;color:var(--ink-3)}
+.st-Research{color:var(--wait);border-color:currentColor}
+/* opened row */
+.body{padding:6px 18px 20px 62px;display:grid;gap:16px;background:var(--card-2)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row select{min-height:32px;border:1px solid var(--line-2);border-radius:2px;background:transparent;padding:0 8px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.row select option{background:var(--card);color:var(--ink)}
+.vote{min-width:48px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line-2);border-radius:2px;background:transparent;font:500 12px var(--mono);padding:0 10px}
+.vote svg{width:15px;height:15px}
+.stars{display:inline-flex;gap:2px;align-items:center}
+.stars button{min-width:30px;min-height:34px;border:0;background:transparent;font-size:19px;line-height:1;color:var(--line-2);padding:0 2px;cursor:pointer}
+.stars button.on{color:#ffd23f}
+.stars button:disabled{cursor:default}
+.stars .avg{font:500 11px/1 var(--mono);color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em;margin-left:6px}
+.mini.st{color:#ffd23f}
+.scorehint{font:500 10.5px/1.4 var(--mono);color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.vote.on.up{background:var(--ok);border-color:var(--ok);color:#000}
+.vote.on.down{background:var(--hot);border-color:var(--hot);color:#000}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;font:500 12px/1.5 var(--mono);color:var(--ink-2);text-transform:uppercase;letter-spacing:.03em}
+.stats b{font-weight:500;color:var(--ink-3)}
+.stats span{white-space:normal;overflow-wrap:anywhere}
+.clash{margin:2px 0 0;border-top:1px solid var(--line);padding-top:10px}
+.clash .h3{margin:0 0 8px}
+.clash ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.clash li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font:400 13px/1.4 var(--sans,inherit);overflow-wrap:anywhere}
+.clash li a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+.clash li a:hover{color:var(--hot);text-decoration-color:var(--hot)}
+.clash .at{font:500 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3)}
+.clash .dy{font:500 10.5px/1 var(--mono);padding:3px 5px;border:1px solid var(--line-2);color:var(--ink-3)}
+.clash .flag{font:500 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.05em;padding:3px 6px;background:var(--hot);color:#000}
+.clash .flag.art{background:var(--ok)}
+.clash details>summary.cm{display:block;grid-template-columns:none;padding:0;min-height:0;width:auto;cursor:pointer;font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin-top:8px;list-style:none}
+.clash .cnote{white-space:pre-line;overflow-wrap:anywhere;font:400 12.5px/1.5 var(--mono);color:var(--ink-2);margin:8px 0 0}
+.mini.clashpill{color:var(--hot)}
+.stats a.sl{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;white-space:nowrap}
+.stats a.sl:hover{color:var(--hot);text-decoration-color:var(--hot)}
+.lbtns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lbtn{min-height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:2px;background:var(--ink);color:var(--bg);text-decoration:none;font:500 11.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.1em;transition:background .2s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.lbtn:hover{background:var(--hot);color:#000;transform:translateY(-1px)}
+.rec{margin:0;padding:10px 14px;border-left:3px solid var(--hot);background:color-mix(in srgb,var(--hot) 9%,transparent);font-size:14.5px}
+.about{margin:0;color:var(--ink-2);font-size:14.5px;max-width:75ch}
+.h3{margin:0 0 6px;font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--ink-3)}
+label.f{display:grid;gap:4px;font:500 10.5px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3)}
+label.f input,label.f textarea,.comp textarea{border:1px solid var(--line-2);border-radius:2px;background:var(--card);padding:8px 10px;font:16px/1.4 var(--body);color:var(--ink);width:100%;text-transform:none;letter-spacing:0}
+textarea{resize:vertical;min-height:54px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.notebox{display:grid;gap:8px}
+.notes{display:grid;gap:8px}
+.nt{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--line-2);border-radius:2px;padding:8px 12px}
+.nt.atilla{border-left-color:var(--hot)}
+.nt .who{font:500 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);display:flex;gap:8px;justify-content:space-between}
+.nt .who b{color:var(--ink);font-weight:500}
+.nt p{margin:4px 0 0;white-space:pre-wrap}
+.link{background:none;border:0;color:var(--ink-2);text-decoration:underline;font:500 11px var(--mono);text-transform:uppercase;padding:0}
+.comp{display:grid;gap:6px}
+.comp .as{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+details.more>summary{display:block;min-height:0;padding:4px 0;background:none;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);text-decoration:underline}
+details.more[open]{display:grid;gap:10px}
+.foot{color:var(--ink-3);font:500 11px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.05em}
+
+/* updates feed */
+.updates{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--hot);border-radius:8px;overflow:hidden}
+.updates>summary{display:flex;gap:12px;align-items:center;padding:12px 18px;min-height:56px;grid-template-columns:none}
+.updates>summary .chev{margin-left:auto}
+.ut{font:800 clamp(26px,3.2vw,38px)/.9 var(--display);text-transform:uppercase}
+.unew{font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;background:var(--hot);color:#000;padding:5px 8px}
+.unew:empty{display:none}
+.updates[open]>summary .chev{transform:rotate(225deg);margin-bottom:-4px}
+.ulist{list-style:none;margin:0;padding:0 18px 12px;max-height:420px;overflow:auto}
+.ulist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
+.ulist .who{font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;padding:4px 7px;border:1px solid var(--line-2);white-space:nowrap}
+.ulist .who.atilla{border-color:var(--hot);color:var(--hot)}
+.ulist .what{font-size:14.5px}
+.ulist .what button{all:unset;cursor:pointer;font:800 18px/1 var(--display);text-transform:uppercase;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+.ulist .what button:hover{color:var(--hot)}
+.ulist .q{display:block;color:var(--ink-2);margin-top:3px;white-space:pre-wrap}
+.ulist .when{font:500 11px/1 var(--mono);color:var(--ink-3);white-space:nowrap;text-transform:uppercase}
+.ulist li.new .when{color:var(--hot)}
+/* idea box */
+.ideabox{margin:24px 0 0;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--b-concepts);border-radius:8px;padding:16px 18px;display:grid;gap:10px}
+.ideabox h2{margin:0;font:800 clamp(28px,3.6vw,44px)/.9 var(--display);text-transform:uppercase}
+.ideabox p{margin:0;color:var(--ink-2);font-size:14px}
+.ideabox textarea{border:1px solid var(--line-2);border-radius:2px;background:var(--card-2);padding:10px 12px;font:16px/1.4 var(--body);color:var(--ink);width:100%}
+.pick{min-height:30px;padding:0 10px;border:1px solid var(--line-2);border-radius:2px;background:transparent;font:500 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2)}
+.pick:hover{border-color:var(--band);color:var(--ink)}
+.pick.on{background:var(--band);border-color:var(--band);color:#000}
+.item.picked>details>summary{box-shadow:inset 5px 0 0 var(--band);background:color-mix(in srgb,var(--band) 12%,var(--card))}
+.item.picked .nm{color:var(--band)}
+section.haspick .item:not(.picked){opacity:.38}
+section.haspick .item:not(.picked):hover{opacity:.8}
+.occ{display:inline-block;margin-left:12px;font:500 11px/1 var(--mono);letter-spacing:.06em;color:var(--ink-3);vertical-align:.3em}
+.sugg{border:1px solid var(--line-2);border-left:4px solid var(--hot);padding:12px 14px;display:grid;gap:10px;background:var(--card-2)}
+.sugg .h3{color:var(--hot)}
+.sugg select{min-height:38px;border:1px solid var(--line-2);border-radius:2px;background:var(--card);padding:0 8px;font:500 12px var(--mono);text-transform:uppercase}
+.sugg input{min-height:40px}
+/* join dialog */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.ov.show{display:flex}
+.dlg{background:var(--card);border:1px solid var(--line-2);border-top:6px solid var(--hot);border-radius:8px;padding:22px;width:min(420px,100%);display:grid;gap:12px}
+.dlg h2{margin:0;font:800 34px/.9 var(--display);text-transform:uppercase}
+.dlg p{margin:0;color:var(--ink-2);font-size:14px}
+@media(max-width:600px){summary{grid-template-columns:16px 24px minmax(0,1fr) auto;padding-right:12px}.body{padding-left:14px;padding-right:14px}.sh{padding:12px 14px}.mini{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="mtop"><span class="brand"><i></i>Moving Company · Atilla, Yasemin, Lauren</span><div class="me" id="me"><span id="meName">Not signed in</span><button class="btn sm" id="meEdit">Your details</button></div></div>
+  <h1>Moving Company <em>Bookings</em></h1>
+  <p class="sub">Artists, venues, partners and dates in one place. Vote, rank, track outreach and leave notes. Checked against RA and DICE every day.</p>
+  <div class="legend"><span><i style="background:var(--hot)"></i>Atilla's notes</span><span><i style="background:var(--line-2)"></i>Yasemin and others</span></div>
+</header>
+<details class="updates" id="updates"><summary><span class="ut">Updates</span><span class="unew" id="unew"></span><span class="chev"></span></summary><ol class="ulist" id="ulist"></ol></details>
+</div>
+<div class="bar"><div class="wrap">
+  <input type="search" id="q" placeholder="Search artists, ideas, notes" aria-label="Search">
+  <select id="fStatus" aria-label="Filter by status"><option value="">All statuses</option></select>
+  <select id="sort" aria-label="Sort"><option value="rank">Ranked order</option><option value="votes">Highest score</option><option value="name">A to Z</option></select>
+  <label class="tog"><input type="checkbox" id="inUS"> In the US soon</label>
+  <button class="btn sm" id="openAll" type="button">Open all</button><button class="btn sm" id="closeAll" type="button">Close all</button>
+  <label class="tog"><input type="checkbox" id="showHidden"> Show hidden</label>
+</div></div>
+<main class="wrap">
+  <p class="note-banner" id="banner">Loading the shared board…</p>
+  <div id="board"></div>
+  <form class="ideabox" id="ideaForm"><h2>Got an idea?</h2><p>Write it in your own words. Claude reads it and suggests where it belongs: a new artist, venue, partner or date, or a note on something already on the board. You check it, then place it.</p><textarea id="ideaText" rows="3" placeholder="e.g. Elsewhere wants to do a rooftop series with us in June"></textarea><div class="row"><button class="btn pri" type="submit" id="ideaGo">Sort it</button><span class="foot" id="ideaMsg"></span></div><div id="sugg"></div></form>
+  <p class="foot" style="margin:40px 0">Drag rows (or use Move up/down) to rank. Thumbs and notes are tied to whoever is signed in. New names are researched automatically within a few hours (socials, reach, last NYC show, upcoming US dates). Stats can also be edited by hand.</p>
+</main>
+<div class="ov" id="ov"><form class="dlg" id="joinForm">
+  <h2>Who's this?</h2>
+  <p>Your name shows on every note and vote. Your phone is visible to the rest of the team on this board.</p>
+  <label class="f">Name<input id="jName" required autocomplete="name"></label>
+  <label class="f">Phone<input id="jPhone" type="tel" autocomplete="tel"></label>
+  <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="jCancel">Later</button></div>
+</form></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SECTIONS=[
+  {id:'concepts',name:'Concepts and partners',sub:'Showcases, label tie-ins and event ideas'},
+  {id:'core',name:'Artist shortlist',sub:'Fits the Moving Company sound'},
+  {id:'locals',name:'Local DJs',sub:'NYC DJs we can book any weekend. Add a name and Claude fills in socials, reach and recent NYC dates'},
+  {id:'boundaries',name:'Pushing boundaries',sub:'Further from the usual sound, worth a look'},
+  {id:'recs',name:'Recommended',sub:'Similar artists in a similar range, picked from your thumbs and notes. Refreshed by Claude'},
+  {id:'venues',name:'Venues and spaces',sub:'Clubs to pitch and spaces we can rent and bring our own sound system to',kind:'venue'},
+  {id:'agencies',name:'Agencies',sub:'Booking agencies we talk to: who to email, which artists they have, where outreach stands',kind:'agency'},
+  {id:'winter',name:'Winter 2027 prospect dates',sub:'Saturdays Jan to mid March, with a venue to ask and what else is on in NYC that night',kind:'date'},
+  {id:'spring',name:'Spring 2027 prospect dates',sub:'Saturdays mid March to May',kind:'date'},
+  {id:'summer',name:'Summer 2027 prospect dates',sub:'Saturdays from Memorial Day to Labor Day',kind:'date'},
+  {id:'fall',name:'Fall 2027 prospect dates',sub:'Saturdays after Labor Day to Thanksgiving weekend',kind:'date'},
+  {id:'dates',name:'Important dates',sub:'Dates we usually throw parties around',kind:'date'}];
+const kindOf=sec=>(SECTIONS.find(x=>x.id===sec)||{}).kind||'artist';
+const VFIELDS=[['area','Neighborhood'],['address','Address'],['capacity','Capacity'],['type','Type'],['contact','Contact'],['sound','Sound system'],['aka','Also listed as (other names, comma separated)']];
+const DFIELDS=[['when','Date (YYYY-MM-DD)'],['occasion','Occasion'],['venueAsk','Venue to ask'],['competition','Notes on what else is on'],['checked','Checked on']];
+const AFIELDS=[['contact','Contact person'],['email','Email'],['artists','Artists on our board'],['lastContact','Last contacted'],['reply','Reply / availability']];
+const STATUSES=['Idea','Shortlist','Contacted','Waiting for approval','Confirmed','Passed'];
+const STATS=[['ig','Instagram followers'],['spotify','Spotify monthly listeners'],['sc','SoundCloud followers'],['bc','Bandcamp followers'],['ra','RA followers'],['lastNY','Last NYC show'],['usDates','Upcoming US / NYC dates'],['agency','Agency'],['checked','Stats checked on']];
+const LINKS=[['ig','Instagram'],['spotify','Spotify'],['sc','SoundCloud'],['bc','Bandcamp'],['ra','RA'],['dice','DICE'],['web','Website']];
+const safeUrl=u=>/^https:\/\//.test(String(u||''))?String(u):'';
+const SHORT={usDates:'In US',ig:'IG',spotify:'Spotify/mo',sc:'SC',bc:'Bandcamp',ra:'RA',lastNY:'Last NYC',agency:'Agency'};
+const UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 10v11H3V10h4zm0 0 4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.3 8A2 2 0 0 1 18.2 21H7"/></svg>';
+const DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 14V3h4v11h-4zm0 0-4 8a3 3 0 0 1-3-3v-4H4.5a2 2 0 0 1-2-2.3l1.3-8A2 2 0 0 1 5.8 3H17"/></svg>';
+const GRIP='<svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="2" cy="3" r="1.5"/><circle cx="8" cy="3" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="13" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg>';
+const S={shut:new Set((()=>{try{return JSON.parse(localStorage.getItem('mcx-shut')||'[]')}catch(e){return[]}})()),more:new Set(),editLinks:new Set(),items:new Map(),notes:[],votes:[],stars:[],members:new Map(),names:{},asked:new Set(),uid:null,db:null,user:null,canWrite:false,owner:false,open:new Set(),adding:null,confirmDel:null,q:'',status:'',sort:'rank',showHidden:false,pending:false,drag:null};
+$('#fStatus').innerHTML+=STATUSES.map(s=>`<option>${esc(s)}</option>`).join('');
+const banner=t=>{$('#banner').textContent=t||''};
+const nameOf=(id,label)=>(id&&S.members.get(id)?.name)||(id&&S.names[id])||label||'Someone';
+const isAtilla=(n)=>/atilla/i.test(n||'');
+const fmtDate=t=>t?new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+const votesFor=id=>{let up=0,down=0,mine=0;for(const v of S.votes){if(v.item!==id)continue;if(v.v>0)up++;else if(v.v<0)down++;if(v.user===S.uid)mine=v.v}return{up,down,mine}};
+const starsFor=id=>{let sum=0,n=0,mine=0;for(const r of S.stars){if(r.item!==id||!(r.s>=1&&r.s<=5))continue;sum+=r.s;n++;if(r.user===S.uid)mine=r.s}return{avg:n?sum/n:0,n,mine,pts:S.stars.filter(r=>r.item===id&&r.s>=1&&r.s<=5).reduce((t,r)=>t+(r.s-3),0)}};
+const scoreOf=id=>{const v=votesFor(id),st=starsFor(id);return v.up-v.down+st.pts};
+const notesFor=id=>S.notes.filter(n=>n.item===id).sort((a,b)=>(a.at||0)-(b.at||0));
+function listFor(sec){
+  const q=S.q.toLowerCase();
+  let arr=[...S.items.values()].filter(it=>it.section===sec);
+  if(!S.showHidden)arr=arr.filter(it=>!it.hidden);
+  if(S.status)arr=arr.filter(it=>(it.status||'Idea')===S.status);
+  if(S.inUS&&kindOf(sec)==='artist')arr=arr.filter(it=>String(it.stats?.usDates||'').trim());
+  if(q)arr=arr.filter(it=>[it.name,it.about,...notesFor(it.id).map(n=>n.text)].join(' ').toLowerCase().includes(q));
+  if(S.sort==='votes'||(S.sort==='rank'&&kindOf(sec)==='artist'))arr.sort((a,b)=>scoreOf(b.id)-scoreOf(a.id)||(a.rank??0)-(b.rank??0));
+  else if(S.sort==='name')arr.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  else if(kindOf(sec)==='date')arr.sort((a,b)=>String(a.stats?.when||'9').localeCompare(String(b.stats?.when||'9')));
+  else arr.sort((a,b)=>(a.rank??0)-(b.rank??0));
+  return arr;
+}
+const norm=x=>String(x||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]+/g,' ').replace(/\b(the|ave|avenue|nyc|brooklyn)\b/g,' ').replace(/\s+/g,' ').trim();
+function radarNames(){const out=[];for(const it of S.items.values()){if(kindOf(it.section)!=='venue'||it.hidden)continue;const ns=[it.name,...String(it.stats?.aka||'').split(',')].map(norm).filter(n=>n.length>=3);for(const n of ns)out.push([n,it.name])}return out}
+function boardArtists(){const out=[];for(const it of S.items.values()){if(kindOf(it.section)!=='artist'||it.section==='concepts'||it.hidden)continue;const n=norm(it.name);if(n.length>=4)out.push([n,it.name])}return out}
+function flagClashes(list){const R=radarNames(),A=boardArtists();return (Array.isArray(list)?list:[]).filter(c=>c&&c.t).map(c=>{const v=norm(c.v),t=' '+norm(c.t)+' ';const ven=R.find(([n])=>v&&(v===n||v.includes(n)||n.includes(v)));const arts=A.filter(([n])=>t.includes(' '+n+' ')).map(x=>x[1]);return{...c,radar:ven?ven[1]:'',arts}}).sort((a,b)=>((b.radar?2:0)+(b.arts.length?1:0))-((a.radar?2:0)+(a.arts.length?1:0)))}
+function clashHTML(it){const all=flagClashes(it.stats?.clashes);const note=String(it.stats?.competition||'').trim();if(!all.length&&!note)return'';
+  const row=c=>{const u=safeUrl(c.u);const t=u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.t)}</a>`:esc(c.t);return `<li>${c.d?`<span class="dy">${esc(c.d)}</span>`:''}${t}<span class="at">@ ${esc(c.v)}${c.src?' · '+esc(c.src):''}</span>${c.radar?`<span class="flag">Our radar: ${esc(c.radar)}</span>`:''}${c.arts.map(a=>`<span class="flag art">On our board: ${esc(a)}</span>`).join('')}</li>`};
+  const top=all.filter(c=>c.radar||c.arts.length),rest=all.filter(c=>!c.radar&&!c.arts.length);
+  const show=top.length?top:rest.slice(0,6),more=top.length?rest:rest.slice(6);
+  return `<div class="clash"><p class="h3">Also on in NYC that weekend${top.length?` · ${top.length} at our venues or with our artists`:''}</p>${all.length?`<ul>${show.map(row).join('')}</ul>${more.length?`<details class="cmore"><summary class="cm">+ ${more.length} more that weekend</summary><ul style="margin-top:8px">${more.map(row).join('')}</ul></details>`:''}`:''}${note?`<p class="cnote">${esc(note)}</p>`:''}</div>`}
+function clashCount(it){return flagClashes(it.stats?.clashes).filter(c=>c.radar||c.arts.length).length}
+function itemHTML(it,i){
+  const v=votesFor(it.id),ns=notesFor(it.id),st=it.status||'Idea',stats=it.stats||{};
+  const dis=S.canWrite?'':'disabled';
+  const links=it.links||{};
+  const linkLine=LINKS.filter(([k])=>safeUrl(links[k])).map(([k,l])=>`<a href="${esc(safeUrl(links[k]))}" target="_blank" rel="noopener">${esc(l)}</a>`).join('');
+  const STATLINK={ig:'ig',spotify:'spotify',sc:'sc',bc:'bc',ra:'ra',usDates:'dice'};
+  const statLine=Object.keys(SHORT).filter(k=>stats[k]).map(k=>{const u=safeUrl(links[STATLINK[k]]);const txt=`${SHORT[k]} ${esc(stats[k])}`;return u?`<a class="sl" href="${esc(u)}" target="_blank" rel="noopener">${txt}</a>`:`<span>${txt}</span>`}).join('');
+  const editing=S.editLinks.has(it.id);
+  const kind=kindOf(it.section);
+  const FIELDS=kind==='venue'?VFIELDS:kind==='date'?DFIELDS:kind==='agency'?AFIELDS:STATS;
+  const infoLine=kind==='artist'?statLine:FIELDS.filter(([k])=>stats[k]&&!['when','competition','aka'].includes(k)).map(([k,l])=>`<span><b>${esc(l)}:</b> ${esc(stats[k])}</span>`).join('');
+  const open=S.open.has(it.id)?'open':'';
+  const canRank=S.sort==='rank'&&S.canWrite;
+  const notesHTML=ns.map(n=>{const who=nameOf(n.author,n.authorLabel);const mine=(n.author&&n.author===S.uid)||S.owner;return `<div class="nt ${isAtilla(who)?'atilla':''}"><div class="who"><span><b>${esc(who)}</b> ${esc(fmtDate(n.at))}</span>${mine&&S.canWrite?`<button class="link" data-a="ndel" data-n="${esc(n.id)}">Remove</button>`:''}</div><p>${esc(n.text)}</p></div>`}).join('');
+  return `<li class="item ${it.hidden?'is-hidden':''} ${it.picked?'picked':''}" data-id="${esc(it.id)}" draggable="${canRank}">
+  <details ${open}><summary>
+    <span class="grip" title="Drag to rank">${canRank?GRIP:''}</span>
+    <span class="rank">${i+1}</span>
+    ${kindOf(it.section)==='date'?`<span class="nm">${esc(it.name)}${it.stats?.occasion&&it.stats.occasion!=='Saturday'?`<span class="occ">${esc(it.stats.occasion)}</span>`:''}</span>`:`<span class="nm">${esc(it.name)}</span>`}
+    <span class="meta">${kindOf(it.section)==='date'&&it.section!=='dates'?`<button class="pick ${it.picked?'on':''}" data-a="pick" ${dis} aria-pressed="${!!it.picked}" title="Pick this date">${it.picked?'Picked':'Pick'}</button>`:''}${st!=='Idea'?`<span class="chip st-${esc(st.split(' ')[0])}">${esc(st)}</span>`:''}${it.hidden?'<span class="chip">Hidden</span>':''}${starsFor(it.id).n?`<span class="mini st">★ ${starsFor(it.id).avg.toFixed(1)}</span>`:''}${v.up||v.down?`<span class="mini">+${v.up} / -${v.down}</span>`:''}${ns.length?`<span class="mini">${ns.length} note${ns.length===1?'':'s'}</span>`:''}${kindOf(it.section)==='date'&&clashCount(it)?`<span class="mini clashpill">${clashCount(it)} clash${clashCount(it)===1?'':'es'}</span>`:''}<span class="chev" aria-hidden="true"></span></span>
+  </summary>
+  <div class="body">
+    <div class="row">
+      <button class="vote up ${v.mine>0?'on':''}" data-a="up" ${dis} aria-label="Thumbs up">${UP}${v.up}</button>
+      <button class="vote down ${v.mine<0?'on':''}" data-a="down" ${dis} aria-label="Thumbs down">${DOWN}${v.down}</button>
+      ${kind==='artist'?(()=>{const st=starsFor(it.id);return `<span class="stars" role="group" aria-label="Your star rating">${[1,2,3,4,5].map(n=>`<button data-a="star" data-s="${n}" ${dis} class="${n<=st.mine?'on':''}" aria-label="${n} star${n>1?'s':''}" aria-pressed="${n===st.mine}">★</button>`).join('')}<span class="avg">${st.n?`avg ${st.avg.toFixed(1)} · ${st.n} rating${st.n>1?'s':''}`:'Rate it'}</span></span>`})():''}
+      ${it.research==='queued'?'<span class="chip st-Research">Research queued</span>':''}
+    </div>
+    ${it.recReason?`<p class="rec">${esc(it.recReason)}</p>`:''}
+    ${infoLine?`<div class="stats">${infoLine}</div>`:''}
+    ${kind==='date'?clashHTML(it):''}
+    <div>${editing?`<div class="grid">${LINKS.map(([k,l])=>`<label class="f">${esc(l)}<input data-f="links.${k}" value="${esc(links[k])}" ${dis} placeholder="https://"></label>`).join('')}</div><div class="row" style="margin-top:8px"><button class="btn sm pri" data-a="linksdone">Done</button></div>`:`<div class="lbtns">${LINKS.filter(([k])=>safeUrl(links[k])).map(([k,l])=>`<a class="lbtn" href="${esc(safeUrl(links[k]))}" target="_blank" rel="noopener">${esc(l)}</a>`).join('')||'<span class="foot">No links yet.</span>'}${S.canWrite?'<button class="btn sm" data-a="linksedit">Edit links</button>':''}</div>`}</div>
+    <div class="notebox"><p class="h3">Notes</p>
+      ${S.canWrite?`<div class="comp"><textarea data-draft rows="2" placeholder="Add a note for the team"></textarea><div class="row"><button class="btn sm pri" data-a="nadd">Add note</button><span class="as">as <b>${esc(nameOf(S.uid))}</b>${S.members.get(S.uid)?'':' · <button class="link" data-a="join">set your name</button>'}</span></div></div>`:'<p class="foot">Ask Atilla for Contributor access to add notes.</p>'}
+      <div class="notes">${notesHTML}</div>
+    </div>
+    <div class="row">
+      <select data-f="status" ${dis} aria-label="Status">${STATUSES.map(s=>`<option ${s===st?'selected':''}>${esc(s)}</option>`).join('')}</select>
+      <select data-f="section" ${dis} aria-label="Section">${SECTIONS.map(s=>`<option value="${s.id}" ${s.id===it.section?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
+      ${canRank?`<button class="btn sm" data-a="mvup">Move up</button><button class="btn sm" data-a="mvdn">Move down</button>`:''}
+      <button class="btn sm" data-a="hide" ${dis}>${it.hidden?'Unhide':'Hide'}</button>
+      ${S.confirmDel===it.id?`<button class="btn sm red" data-a="delyes">Delete for everyone</button><button class="btn sm" data-a="delno">Keep</button>`:`<button class="btn sm red" data-a="del" ${dis}>Delete</button>`}
+    </div>
+    ${it.section==='recs'&&S.canWrite?`<div class="row"><button class="btn sm pri" data-a="promote">Move to shortlist</button><button class="btn sm" data-a="promoteB">Move to pushing boundaries</button></div>`:''}
+    <details class="more" ${S.more.has(it.id)?'open':''}><summary>Edit name, details and numbers</summary>
+      <label class="f">Name<input data-f="name" value="${esc(it.name)}" ${dis}></label>
+      <label class="f">About<textarea data-f="about" ${dis} rows="2">${esc(it.about)}</textarea></label>
+      <div class="grid">${FIELDS.map(([k,l])=>`<label class="f">${esc(l)}<input data-f="stats.${k}" value="${esc(stats[k])}" ${dis} placeholder="${kind!=='artist'?'':k==='checked'?'e.g. Nov 25':k==='lastNY'?'Venue, month year':k==='usDates'?'e.g. Miami Dec 5, LA Jan 18':'e.g. 24K'}"></label>`).join('')}</div>
+    </details>
+    ${it.about?`<p class="about">${esc(it.about)}</p>`:''}
+    <p class="foot">${it.createdBy||it.createdLabel?`Added by ${esc(nameOf(it.createdBy,it.createdLabel))}`:''}${it.editedAt?` · last edited ${esc(fmtDate(it.editedAt))} by ${esc(nameOf(it.editedBy))}`:''}</p>
+  </div></details></li>`;
+}
+function render(){
+  const a=document.activeElement;
+  if(a&&$('#board').contains(a)&&a.matches('input,textarea')){S.pending=true;return}
+  S.pending=false;
+  $('#board').innerHTML=SECTIONS.map(sec=>{
+    const arr=listFor(sec.id);const shut=S.shut.has(sec.id);
+    const hasPick=arr.some(x=>x.picked);
+    return `<section data-sec="${sec.id}" class="${shut?'shut':''} ${hasPick?'haspick':''}"><div class="sh"><button class="shbtn" type="button" data-toggle="${sec.id}" aria-expanded="${!shut}"><span class="chev"></span><span><h2>${esc(sec.name)} <span class="cnt">${arr.length}</span></h2><p>${esc(sec.sub)}</p></span></button>${S.canWrite&&!shut?`<button class="btn sm" data-add="${sec.id}">Add</button>`:''}</div>
+    ${S.adding===sec.id?`<form class="addf" data-addform="${sec.id}"><input name="n" placeholder="${sec.id==='concepts'?'Idea or partner':sec.kind==='venue'?'Venue or space name':sec.kind==='agency'?'Agency name':sec.kind==='date'?'e.g. Sat Jun 5 2027':'Artist name'}" required><button class="btn pri" type="submit">Add</button><button class="btn" type="button" data-addcancel>Cancel</button></form>`:''}
+    <ul class="list" data-list="${sec.id}">${arr.map(itemHTML).join('')||`<li class="empty" data-empty="${sec.id}">Nothing here${S.q||S.status?' for this filter':''}.</li>`}</ul></section>`}).join('');
+  const me=S.members.get(S.uid);
+  $('#meName').innerHTML=S.uid?`<b>${esc(nameOf(S.uid))}</b>${me?.phone?' · '+esc(me.phone):''}`:'Not signed in';
+  $('#meEdit').hidden=!S.canWrite;
+  renderUpdates();
+  resolveNames();
+}
+async function resolveNames(){
+  if(!S.user)return;
+  const ids=new Set();
+  for(const n of S.notes)if(n.author)ids.add(n.author);
+  for(const it of S.items.values()){if(it.createdBy)ids.add(it.createdBy);if(it.editedBy)ids.add(it.editedBy)}
+  if(S.uid)ids.add(S.uid);
+  const need=[...ids].filter(id=>!S.members.get(id)&&!S.asked.has(id));
+  if(!need.length)return;
+  need.forEach(id=>S.asked.add(id));
+  try{const ps=await S.user.profiles(need);for(const id of need)if(ps?.[id]?.name)S.names[id]=ps[id].name;render()}catch(e){}
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},0));
+const touch=()=>({editedBy:S.uid,editedAt:Date.now()});
+async function upd(id,data){try{await S.db.doc('items/'+id).update({...data,...touch()})}catch(e){fail(e)}}
+function fail(e){banner(e?.code==='quota_exceeded'?'The board is full. Delete some old items.':'That change did not save. Check your access level and try again.')}
+function newRank(arr,from,to){
+  const others=arr.filter((_,k)=>k!==from);
+  const prev=others[to-1],next=others[to];
+  if(!prev&&!next)return 0;
+  if(!prev)return(next.rank??0)-1;
+  if(!next)return(prev.rank??0)+1;
+  return((prev.rank??0)+(next.rank??0))/2;
+}
+$('#board').addEventListener('click',async e=>{
+  const tg=e.target.closest('[data-toggle]');if(tg){const id=tg.dataset.toggle;S.shut.has(id)?S.shut.delete(id):S.shut.add(id);try{localStorage.setItem('mcx-shut',JSON.stringify([...S.shut]))}catch(_){}render();return}
+  const addB=e.target.closest('[data-add]');if(addB){S.adding=addB.dataset.add;render();$('[data-addform] input')?.focus();return}
+  if(e.target.closest('[data-addcancel]')){S.adding=null;render();return}
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const li=b.closest('.item');const id=li?.dataset.id;const it=S.items.get(id);const a=b.dataset.a;
+  if(b.closest('summary'))e.preventDefault();
+  if(a==='join'){openJoin();return}
+  if(a==='linksedit'){S.editLinks.add(id);render();return}
+  if(a==='linksdone'){S.editLinks.delete(id);document.activeElement?.blur();render();return}
+  if(!it||!S.canWrite)return;
+  if(a==='up'||a==='down'){
+    const want=a==='up'?1:-1;const ref=S.db.doc('votes/'+id+'__'+S.uid);const cur=votesFor(id).mine;
+    try{cur===want?await ref.delete():await ref.set({item:id,user:S.uid,v:want,at:Date.now()})}catch(err){fail(err)}
+  }else if(a==='star'){const n=+e.target.closest('[data-s]').dataset.s;const ref=S.db.doc('stars/'+id+'__'+S.uid);try{starsFor(id).mine===n?await ref.delete():await ref.set({item:id,user:S.uid,s:n,at:Date.now()})}catch(err){fail(err)}}
+  else if(a==='hide')upd(id,{hidden:!it.hidden});
+  else if(a==='pick')upd(id,{picked:!it.picked});
+  else if(a==='promote'||a==='promoteB'){const sec=a==='promote'?'core':'boundaries';const arr=listFor(sec);upd(id,{section:sec,status:'Shortlist',rank:arr.length?Math.max(...arr.map(x=>x.rank??0))+1:0})}
+  else if(a==='del'){S.confirmDel=id;render()}
+  else if(a==='delno'){S.confirmDel=null;render()}
+  else if(a==='delyes'){S.confirmDel=null;S.open.delete(id);try{await S.db.doc('items/'+id).delete();for(const n of notesFor(id))await S.db.doc('notes/'+n.id).delete();for(const v of S.votes.filter(v=>v.item===id))await S.db.doc('votes/'+v.id).delete();for(const r of S.stars.filter(r=>r.item===id))await S.db.doc('stars/'+r.id).delete()}catch(err){fail(err)}}
+  else if(a==='mvup'||a==='mvdn'){
+    const arr=listFor(it.section);const i=arr.findIndex(x=>x.id===id);const to=a==='mvup'?i-1:i+1;
+    if(to<0||to>=arr.length)return;upd(id,{rank:newRank(arr,i,to)});
+  }else if(a==='nadd'){
+    const ta=li.querySelector('[data-draft]');const text=ta.value.trim();if(!text)return;
+    if(!S.members.get(S.uid)&&!S.names[S.uid]){openJoin();return}
+    ta.value='';ta.blur();
+    try{await S.db.collection('notes').add({item:id,author:S.uid,text,at:Date.now()})}catch(err){fail(err)}
+  }else if(a==='ndel'){try{await S.db.doc('notes/'+b.dataset.n).delete()}catch(err){fail(err)}}
+});
+$('#board').addEventListener('toggle',e=>{const li=e.target.closest?.('.item');if(!li)return;const id=li.dataset.id;if(e.target.classList.contains('more')){e.target.open?S.more.add(id):S.more.delete(id);return}if(e.target.parentElement!==li)return;e.target.open?S.open.add(id):S.open.delete(id)},true);
+$('#board').addEventListener('change',e=>{
+  const f=e.target.dataset.f;if(!f||!S.canWrite)return;
+  const id=e.target.closest('.item').dataset.id;const val=e.target.value.trim();const it=S.items.get(id);
+  if(f.startsWith('links.')){const k=f.slice(6);if((it.links?.[k]||'')===val)return;upd(id,{links:{[k]:val}})}
+  else if(f.startsWith('stats.')){const k=f.slice(6);if((it.stats?.[k]||'')===val)return;upd(id,{stats:{[k]:val}})}
+  else if(f==='name'&&!val){e.target.value=it.name;return}
+  else if(f==='section'){const arr=listFor(val);upd(id,{section:val,rank:arr.length?Math.max(...arr.map(x=>x.rank??0))+1:0})}
+  else if((it[f]||'')!==val)upd(id,{[f]:val});
+});
+$('#board').addEventListener('submit',async e=>{
+  const form=e.target.closest('[data-addform]');if(!form)return;e.preventDefault();
+  const name=form.n.value.trim();if(!name)return;const sec=form.dataset.addform;
+  const all=[...S.items.values()].filter(x=>x.section===sec);
+  S.adding=null;
+  try{await S.db.collection('items').add({name,section:sec,status:'Idea',about:'',stats:{},links:{},research:kindOf(sec)==='artist'?'queued':'',hidden:false,rank:all.length?Math.max(...all.map(x=>x.rank??0))+1:0,createdBy:S.uid,createdAt:Date.now()})}catch(err){fail(err)}
+  render();
+});
+$('#board').addEventListener('dragstart',e=>{const li=e.target.closest?.('.item');if(!li||li.draggable!==true)return;S.drag=li.dataset.id;li.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',S.drag)}catch(_){}} );
+$('#board').addEventListener('dragend',()=>{S.drag=null;document.querySelectorAll('.dragging,.drag-over').forEach(x=>x.classList.remove('dragging','drag-over'))});
+$('#board').addEventListener('dragover',e=>{if(!S.drag)return;const t=e.target.closest('.item,[data-empty]');if(!t)return;e.preventDefault();document.querySelectorAll('.drag-over').forEach(x=>x.classList.remove('drag-over'));t.classList.add('drag-over')});
+$('#board').addEventListener('drop',e=>{
+  if(!S.drag)return;e.preventDefault();const id=S.drag;const it=S.items.get(id);
+  const empty=e.target.closest('[data-empty]');
+  if(empty){upd(id,{section:empty.dataset.empty,rank:0});return}
+  const t=e.target.closest('.item');if(!t||t.dataset.id===id)return;
+  const tgt=S.items.get(t.dataset.id);const sec=tgt.section;
+  let arr=listFor(sec);if(it.section!==sec)arr=[...arr,it];
+  const from=arr.findIndex(x=>x.id===id);let to=arr.findIndex(x=>x.id===tgt.id);
+  if(it.section!==sec&&to>from)to=from;
+  upd(id,{section:sec,rank:newRank(arr,from,to)});
+});
+$('#q').addEventListener('input',e=>{S.q=e.target.value;render();e.target.focus()});
+$('#fStatus').addEventListener('change',e=>{S.status=e.target.value;render()});
+$('#sort').addEventListener('change',e=>{S.sort=e.target.value;render()});
+$('#openAll').addEventListener('click',()=>{for(const id of S.items.keys())S.open.add(id);render()});
+$('#closeAll').addEventListener('click',()=>{S.open.clear();render()});
+$('#inUS').addEventListener('change',e=>{S.inUS=e.target.checked;render()});
+$('#showHidden').addEventListener('change',e=>{S.showHidden=e.target.checked;render()});
+function openJoin(){const m=S.members.get(S.uid)||{};$('#jName').value=m.name||S.names[S.uid]||'';$('#jPhone').value=m.phone||'';$('#ov').classList.add('show');$('#jName').focus()}
+$('#meEdit').addEventListener('click',openJoin);
+$('#jCancel').addEventListener('click',()=>$('#ov').classList.remove('show'));
+$('#joinForm').addEventListener('submit',async e=>{
+  e.preventDefault();const name=$('#jName').value.trim();if(!name)return;
+  $('#ov').classList.remove('show');
+  try{await S.db.doc('members/'+S.uid).set({name,phone:$('#jPhone').value.trim(),at:Date.now()})}catch(err){fail(err)}
+});
+
+function renderUpdates(){
+  let seen=0;try{seen=+localStorage.getItem('mcx-seen')||0}catch(e){}
+  const secName=id=>(SECTIONS.find(x=>x.id===id)||{}).name||'';
+  const ev=[];
+  for(const it of S.items.values()){if(it.createdAt)ev.push({t:it.createdAt,who:nameOf(it.createdBy,it.createdLabel),id:it.id,html:`added <button data-go="${esc(it.id)}">${esc(it.name)}</button> to ${esc(secName(it.section))}`,q:kindOf(it.section)==='artist'?'':it.about||''})}
+  for(const n of S.notes){const it=S.items.get(n.item);if(!it||!n.at)continue;ev.push({t:n.at,who:nameOf(n.author,n.authorLabel),id:it.id,html:`on <button data-go="${esc(it.id)}">${esc(it.name)}</button>`,q:n.text})}
+  ev.sort((a,b)=>b.t-a.t);
+  const fresh=ev.filter(e=>e.t>seen&&e.who!==nameOf(S.uid)).length;
+  $('#unew').textContent=fresh?`${fresh} new`:'';
+  const fmt=t=>{const d=new Date(t);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
+  $('#ulist').innerHTML=ev.slice(0,60).map(e=>`<li class="${e.t>seen?'new':''}"><span class="who ${isAtilla(e.who)?'atilla':''}">${esc(e.who)}</span><span class="what">${e.html}${e.q?`<span class="q">${esc(e.q.length>240?e.q.slice(0,240)+'…':e.q)}</span>`:''}</span><span class="when">${esc(fmt(e.t))}</span></li>`).join('')||'<li><span class="what">No updates yet. New notes and ideas will show here.</span></li>';
+}
+$('#updates').addEventListener('toggle',e=>{if(e.target.open){try{localStorage.setItem('mcx-seen',String(Date.now()))}catch(_){}}else renderUpdates()});
+$('#ulist').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const id=b.dataset.go;const it=S.items.get(id);if(!it)return;S.open.add(id);S.shut.delete(it.section);if(it.hidden)S.showHidden=true;render();setTimeout(()=>document.querySelector(`.item[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({behavior:'smooth',block:'center'}),30)});
+let SUG=null;
+const placeable=()=>SECTIONS.filter(x=>!['summer','winter','spring','fall'].includes(x.id));
+function showSugg(){
+  const box=$('#sugg');if(!SUG){box.innerHTML='';return}
+  const items=[...S.items.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  box.innerHTML=SUG.action==='note'
+   ?`<div class="sugg"><p class="h3">Claude suggests: add this as a note</p><label class="f">On<select id="sgItem">${items.map(x=>`<option value="${esc(x.id)}" ${x.id===SUG.itemId?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label class="f">Note<textarea id="sgText" rows="2">${esc(SUG.note)}</textarea></label><div class="row"><button class="btn pri" type="button" data-sg="place">Add note</button><button class="btn" type="button" data-sg="asnew">Make it a new item instead</button><button class="btn" type="button" data-sg="cancel">Cancel</button></div></div>`
+   :`<div class="sugg"><p class="h3">Claude suggests: add a new item</p><div class="grid"><label class="f">Name<input id="sgName" value="${esc(SUG.name)}"></label><label class="f">Section<select id="sgSec">${placeable().map(x=>`<option value="${x.id}" ${x.id===SUG.section?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div><label class="f">About<textarea id="sgAbout" rows="2">${esc(SUG.about)}</textarea></label>${SUG.why?`<p class="foot">${esc(SUG.why)}</p>`:''}<div class="row"><button class="btn pri" type="button" data-sg="place">Place it</button><button class="btn" type="button" data-sg="cancel">Cancel</button></div></div>`;
+}
+$('#ideaForm').addEventListener('submit',async e=>{
+  e.preventDefault();const text=$('#ideaText').value.trim();if(!text)return;
+  if(!S.db||!S.canWrite){$('#ideaMsg').textContent='You need Contributor access to add ideas.';return}
+  if(!S.members.get(S.uid)&&!S.names[S.uid]){openJoin();return}
+  const first=text.split('\n')[0];const fallback={action:'add',section:'concepts',name:first.length>60?first.slice(0,57)+'…':first,about:text};
+  const sample=await claude.use('sample');
+  if(!sample){SUG=fallback;showSugg();return}
+  $('#ideaGo').disabled=true;$('#ideaMsg').textContent='Claude is reading it…';
+  const list=[...S.items.values()].filter(x=>!['summer','winter','spring','fall'].includes(x.section)).map(x=>`${x.name} [${x.section}]`).join('; ');
+  const prompt=`You sort ideas for the booking board of Moving Company, a Brooklyn electronic music events collective (house, disco, leftfield club). Board sections: concepts = event concepts, collaborations, brand / label / sponsor partners; core = DJs and artists that fit the sound; boundaries = artists further from the usual sound; recs = recommended artists; venues = clubs and rentable spaces; dates = important party dates.
+Items already on the board (name [section]): ${list}
+New idea from ${nameOf(S.uid)}: """${text}"""
+If the idea is mainly news or a comment about ONE existing item (for example "Elsewhere wants to do something"), answer {"action":"note","item":"<exact existing item name>","note":"<the idea, cleaned up, first person kept>"}.
+Otherwise answer {"action":"add","section":"<one of concepts, core, boundaries, venues, dates>","name":"<short proper title, e.g. the brand, artist or venue name only, correctly capitalised>","about":"<one short sentence in plain English, what it is and why, no dashes>","why":"<under 12 words: why this section>"}.
+Example: "add klipsch to partners" -> {"action":"add","section":"concepts","name":"Klipsch","about":"Audio brand to approach as a partner or sponsor.","why":"Brand partner, goes with concepts and partners"}.
+Reply with JSON only.`;
+  try{const r=await sample.json(prompt,{modelTier:'quick'});
+    if(r&&r.action==='note'){const it=[...S.items.values()].find(x=>String(x.name).toLowerCase()===String(r.item||'').toLowerCase());SUG=it?{action:'note',itemId:it.id,note:String(r.note||text),text}:fallback}
+    else if(r&&r.action==='add'){SUG={action:'add',section:placeable().some(x=>x.id===r.section)?r.section:'concepts',name:String(r.name||fallback.name).slice(0,80),about:String(r.about||text),why:String(r.why||''),text}}
+    else SUG=fallback;
+    $('#ideaMsg').textContent='';
+  }catch(err){SUG=fallback;$('#ideaMsg').textContent=err?.code==='not_granted'?'':'Claude could not read it, so here is a default. Change it before placing.'}
+  $('#ideaGo').disabled=false;showSugg();
+});
+$('#sugg').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-sg]');if(!b||!SUG)return;const a=b.dataset.sg;
+  if(a==='cancel'){SUG=null;showSugg();return}
+  if(a==='asnew'){const t=$('#sgText').value;SUG={action:'add',section:'concepts',name:t.split('\n')[0].slice(0,60),about:t};showSugg();return}
+  try{
+    if(SUG.action==='note'){const item=$('#sgItem').value;const t=$('#sgText').value.trim();if(!t)return;await S.db.collection('notes').add({item,author:S.uid,text:t,at:Date.now()});$('#ideaMsg').textContent='Added as a note on '+(S.items.get(item)?.name||'that item')+'.'}
+    else{const name=$('#sgName').value.trim();if(!name)return;const sec=$('#sgSec').value;const all=[...S.items.values()].filter(x=>x.section===sec);
+      await S.db.collection('items').add({name,section:sec,status:'Idea',about:$('#sgAbout').value.trim(),stats:{},links:{},hidden:false,research:kindOf(sec)==='artist'?'queued':'',rank:all.length?Math.max(...all.map(x=>x.rank??0))+1:0,createdBy:S.uid,createdAt:Date.now()});
+      S.shut.delete(sec);$('#ideaMsg').textContent=`Placed ${name} in ${(SECTIONS.find(x=>x.id===sec)||{}).name}.`}
+    SUG=null;showSugg();$('#ideaText').value='';
+  }catch(err){fail(err)}
+});
+async function start(){
+  render();
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!db){banner('Sign in to claude.ai to see and edit the shared board.');return}
+  S.db=db;S.user=user;
+  if(user){S.uid=await user.id();S.owner=(await user.isOwner?.())??false;const cw=await user.can?.('data.write');S.canWrite=cw!==false&&!!S.uid}
+  if(!S.canWrite)banner('You can view this board. Ask Atilla for Contributor access to vote and add notes.');
+  const timer=setTimeout(()=>banner('Can’t reach the shared data yet. It will load when the connection comes back.'),10000);
+  let first=true;let joined=false;
+  const done=()=>{if(first){first=false;clearTimeout(timer);if(S.canWrite)banner('')}};
+  const err=e=>{clearTimeout(timer);banner(e?.code==='revoked'?'Access to this board changed.':'The shared data could not load.')};
+  db.collection('items').onSnapshot(s=>{S.items=new Map(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(!s.metadata.fromCache)done();if(!S.items.size&&!s.metadata.fromCache)banner('The board is empty. Use Add to start a list.');render()},err);
+  db.collection('notes').onSnapshot(s=>{S.notes=s.docs.map(d=>({id:d.id,...d.data()}));render()},err);
+  db.collection('votes').onSnapshot(s=>{S.votes=s.docs.map(d=>({id:d.id,...d.data()}));render()},err);
+  db.collection('stars').onSnapshot(s=>{S.stars=s.docs.map(d=>({id:d.id,...d.data()}));render()},err);
+  db.collection('members').onSnapshot(s=>{S.members=new Map(s.docs.map(d=>[d.id,d.data()]));render();
+    if(!joined&&!s.metadata.fromCache&&S.canWrite&&S.uid&&!S.members.get(S.uid)){joined=true;openJoin()}},err);
+}
+start();
+}
+</script>
+</body>
+</html>
