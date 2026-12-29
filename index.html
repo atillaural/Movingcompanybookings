@@ -106,10 +106,13 @@ details[open]>summary .chev{transform:rotate(225deg);margin-bottom:-4px}
 .st-Research{color:var(--wait);border-color:currentColor}
 /* contact and outreach columns (artist lists) */
 .colh{display:grid;padding:9px 18px 9px 10px;border-bottom:1px solid var(--line);font:500 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--ink-3)}
-.colh,.cols>details>summary{grid-template-columns:18px 34px minmax(0,1.2fr) minmax(0,1fr) 156px 190px;column-gap:10px}
+.colh,.cols>details>summary{grid-template-columns:18px 34px minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1fr) 150px 150px;column-gap:12px}
 .colh span:first-child{grid-column:3}
 section.shut .colh{display:none}
 .ct{display:grid;gap:3px;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+/* booking agency column: reads stats.agency */
+.ag{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.ag.none{color:var(--ink-3);font-size:12.5px}
 .ct .co{color:var(--ink-2);font-size:12.5px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--line-2)}
 .dot.team{background:var(--ok)}.dot.agency{background:var(--wait)}
@@ -222,7 +225,7 @@ section.haspick .item:not(.picked):hover{opacity:.8}
 .dlg{background:var(--card);border:1px solid var(--line-2);border-top:6px solid var(--hot);border-radius:8px;padding:22px;width:min(420px,100%);display:grid;gap:12px}
 .dlg h2{margin:0;font:800 34px/.9 var(--display);text-transform:uppercase}
 .dlg p{margin:0;color:var(--ink-2);font-size:14px}
-@media(max-width:900px){.colh{display:none}.cols>details>summary{grid-template-columns:18px 34px minmax(0,1fr) auto}.cols .ct{grid-column:3;grid-row:2}.cols .oc{grid-column:4;grid-row:2;width:140px}}
+@media(max-width:900px){.colh{display:none}.cols>details>summary{grid-template-columns:18px 34px minmax(0,1fr) auto}.cols .ag{grid-column:3;grid-row:2}.cols .ct{grid-column:3;grid-row:3}.cols .oc{grid-column:4;grid-row:2/span 2;width:140px}}
 @media(max-width:600px){.cols>details>summary{grid-template-columns:16px 24px minmax(0,1fr) auto}summary{grid-template-columns:16px 24px minmax(0,1fr) auto;padding-right:12px}.body{padding-left:14px;padding-right:14px}.sh{padding:12px 14px}.mini{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -308,7 +311,7 @@ function listFor(sec){
   if(!S.showHidden)arr=arr.filter(it=>!it.hidden);
   if(S.status)arr=arr.filter(it=>(it.status||'Idea')===S.status);
   if(S.inUS&&kindOf(sec)==='artist')arr=arr.filter(it=>String(it.stats?.usDates||'').trim());
-  if(q)arr=arr.filter(it=>[it.name,it.about,it.outreach?.contact,it.outreach?.company,it.outreach?.others,...notesFor(it.id).map(n=>n.text)].join(' ').toLowerCase().includes(q));
+  if(q)arr=arr.filter(it=>[it.name,it.about,it.outreach?.contact,it.outreach?.company,it.stats?.agency,it.outreach?.others,...notesFor(it.id).map(n=>n.text)].join(' ').toLowerCase().includes(q));
   if(S.sort==='votes'||(S.sort==='rank'&&kindOf(sec)==='artist'))arr.sort((a,b)=>scoreOf(b.id)-scoreOf(a.id)||(a.rank??0)-(b.rank??0));
   else if(S.sort==='name')arr.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   else if(kindOf(sec)==='date')arr.sort((a,b)=>String(a.stats?.when||'9').localeCompare(String(b.stats?.when||'9')));
@@ -325,10 +328,11 @@ function clashHTML(it){const all=flagClashes(it.stats?.clashes);const note=Strin
   const show=top.length?top:rest.slice(0,6),more=top.length?rest:rest.slice(6);
   return `<div class="clash"><p class="h3">Also on in NYC that weekend${top.length?` · ${top.length} at our venues or with our artists`:''}</p>${all.length?`<ul>${show.map(row).join('')}</ul>${more.length?`<details class="cmore"><summary class="cm">+ ${more.length} more that weekend</summary><ul style="margin-top:8px">${more.map(row).join('')}</ul></details>`:''}`:''}${note?`<p class="cnote">${esc(note)}</p>`:''}</div>`}
 function clashCount(it){return flagClashes(it.stats?.clashes).filter(c=>c.radar||c.arts.length).length}
+function agencyCell(it){const a=String(it.stats?.agency||'').trim();return a?`<span class="ag">${esc(a)}</span>`:'<span class="ag none">No agency found yet</span>'}
 function contactCell(it){const o=it.outreach||{};
   if(!o.contact&&!o.company)return `<span class="ct">${S.canWrite?'<button class="link" type="button" data-a="contactadd">Add contact</button>':''}</span>`;
   const t=LINKTYPES.find(([k])=>k&&k===o.link);
-  return `<span class="ct"><span>${t?`<i class="dot ${t[0]}" title="${esc(t[1])}"></i>`:''}${esc(o.contact||o.company)}</span>${o.contact&&o.company&&o.contact!==o.company?`<span class="co">${esc(o.company)}</span>`:''}</span>`}
+  return `<span class="ct"><span>${t?`<i class="dot ${t[0]}" title="${esc(t[1])}"></i>`:''}${esc(o.contact||o.company)}</span>${o.contact&&o.company&&o.contact!==o.company&&o.company!==it.stats?.agency?`<span class="co">${esc(o.company)}</span>`:''}</span>`}
 function outreachCell(it){const s=it.outreach?.status||OUTREACH[0];
   return `<span class="oc"><select class="osel ${OCLASS[s]||''}" data-f="outreach.status" ${S.canWrite?'':'disabled'} aria-label="Outreach status for ${esc(it.name)}">${OUTREACH.map(x=>`<option ${x===s?'selected':''}>${esc(x)}</option>`).join('')}</select></span>`}
 function contactHTML(it,dis){const o=it.outreach||{};
@@ -354,7 +358,7 @@ function itemHTML(it,i){
     <span class="grip" title="Drag to rank">${canRank?GRIP:''}</span>
     <span class="rank">${i+1}</span>
     ${kindOf(it.section)==='date'?`<span class="nm">${esc(it.name)}${it.stats?.occasion&&it.stats.occasion!=='Saturday'?`<span class="occ">${esc(it.stats.occasion)}</span>`:''}</span>`:`<span class="nm">${esc(it.name)}</span>`}
-    ${hasCols(it.section)?contactCell(it)+outreachCell(it):''}
+    ${hasCols(it.section)?agencyCell(it)+contactCell(it)+outreachCell(it):''}
     <span class="meta">${kindOf(it.section)==='date'&&it.section!=='dates'?`<button class="pick ${it.picked?'on':''}" data-a="pick" ${dis} aria-pressed="${!!it.picked}" title="Pick this date">${it.picked?'Picked':'Pick'}</button>`:''}${st!=='Idea'?`<span class="chip st-${esc(st.split(' ')[0])}">${esc(st)}</span>`:''}${it.hidden?'<span class="chip">Hidden</span>':''}${starsFor(it.id).n?`<span class="mini st">★ ${starsFor(it.id).avg.toFixed(1)}</span>`:''}${v.up||v.down?`<span class="mini">+${v.up} / -${v.down}</span>`:''}${ns.length?`<span class="mini">${ns.length} note${ns.length===1?'':'s'}</span>`:''}${kindOf(it.section)==='date'&&clashCount(it)?`<span class="mini clashpill">${clashCount(it)} clash${clashCount(it)===1?'':'es'}</span>`:''}<span class="chev" aria-hidden="true"></span></span>
   </summary>
   <div class="body">
@@ -399,7 +403,7 @@ function render(){
     const hasPick=arr.some(x=>x.picked);
     return `<section data-sec="${sec.id}" class="${shut?'shut':''} ${hasPick?'haspick':''}"><div class="sh"><button class="shbtn" type="button" data-toggle="${sec.id}" aria-expanded="${!shut}"><span class="chev"></span><span><h2>${esc(sec.name)} <span class="cnt">${arr.length}</span></h2><p>${esc(sec.sub)}</p></span></button>${S.canWrite&&!shut?`<button class="btn sm" data-add="${sec.id}">Add</button>`:''}</div>
     ${S.adding===sec.id?`<form class="addf" data-addform="${sec.id}"><input name="n" placeholder="${sec.id==='concepts'?'Idea or partner':sec.kind==='venue'?'Venue or space name':sec.kind==='agency'?'Agency name':sec.kind==='date'?'e.g. Sat Jun 5 2027':'Artist name'}" required><button class="btn pri" type="submit">Add</button><button class="btn" type="button" data-addcancel>Cancel</button></form>`:''}
-    ${hasCols(sec.id)&&arr.length?'<div class="colh" aria-hidden="true"><span>Artist</span><span>Contact</span><span>Outreach status</span></div>':''}
+    ${hasCols(sec.id)&&arr.length?'<div class="colh" aria-hidden="true"><span>Artist</span><span>Booking agency</span><span>Contact</span><span>Outreach status</span></div>':''}
     <ul class="list" data-list="${sec.id}">${arr.map(itemHTML).join('')||`<li class="empty" data-empty="${sec.id}">Nothing here${S.q||S.status?' for this filter':''}.</li>`}</ul></section>`}).join('');
   const me=S.members.get(S.uid);
   $('#meName').innerHTML=S.uid?`<b>${esc(nameOf(S.uid))}</b>${me?.phone?' · '+esc(me.phone):''}`:'Not signed in';
